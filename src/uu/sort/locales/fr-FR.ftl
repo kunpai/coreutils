@@ -52,7 +52,6 @@ sort-minimum-batch-size-two = l'argument --batch-size minimum est '2'
 sort-batch-size-too-large = argument --batch-size {$arg} trop grand
 sort-maximum-batch-size-rlimit = argument --batch-size maximum avec la rlimit actuelle est {$rlimit}
 sort-extra-operand-not-allowed-with-c = opérande supplémentaire {$operand} non autorisée avec -c
-sort-separator-not-valid-unicode = le séparateur n'est pas un unicode valide : {$arg}
 sort-separator-must-be-one-char = le séparateur doit faire exactement un caractère de long : {$separator}
 sort-only-one-file-allowed-with-c = un seul fichier autorisé avec -c
 sort-failed-fetch-rlimit = Échec de récupération de rlimit

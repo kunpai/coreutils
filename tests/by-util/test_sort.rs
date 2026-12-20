@@ -4741,3 +4741,22 @@ fn test_debug_incompatible_with_check() {
             .stderr_only(format!("sort: options '-{opt} --debug' are incompatible\n"));
     }
 }
+
+#[cfg(all(unix, not(wasi_runner)))]
+#[test]
+fn test_separator_non_utf8() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    for args in [
+        vec![OsStr::from_bytes(b"-t"), OsStr::from_bytes(b"\xff")],
+        vec![OsStr::from_bytes(b"-t\xff")],
+    ] {
+        new_ucmd!()
+            .args(&args)
+            .args(&["-k", "2"])
+            .pipe_in(b"a\xffb\nb\xffa\n".as_slice())
+            .succeeds()
+            .stdout_only_bytes(b"b\xffa\na\xffb\n");
+    }
+}

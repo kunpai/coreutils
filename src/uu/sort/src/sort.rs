@@ -2131,11 +2131,11 @@ pub fn uumain(args: impl uucore::Args) -> UResult<()> {
             seen_double_dash = true;
             return x;
         }
-        // Non-UTF-8 separators are rejected later anyway, so lossy conversion
-        // here only affects arguments that cannot become a valid separator.
-        let as_str = x.to_string_lossy();
-        if as_str.starts_with("-t") && as_str.chars().count() > 2 {
-            OsString::from(format!("--{}={}", options::SEPARATOR, &as_str[2..]))
+        let bytes = x.as_encoded_bytes();
+        if bytes.starts_with(b"-t") && bytes.len() > 2 {
+            let mut long = format!("--{}=", options::SEPARATOR).into_bytes();
+            long.extend_from_slice(&bytes[2..]);
+            uucore::os_string_from_vec(long).unwrap_or(x)
         } else {
             x
         }
@@ -2394,22 +2394,17 @@ pub fn uumain(args: impl uucore::Args) -> UResult<()> {
     }
 
     if let Some(arg) = matches.get_one::<OsString>(options::SEPARATOR) {
-        let mut separator = arg.to_str().ok_or_else(|| {
-            UUsageError::new(
-                2,
-                translate!("sort-separator-not-valid-unicode", "arg" => arg.quote()),
-            )
-        })?;
-        if separator == "\\0" {
-            separator = "\0";
+        let mut separator = arg.as_encoded_bytes();
+        if separator == b"\\0" {
+            separator = b"\0";
         }
         // This rejects non-ASCII codepoints, but perhaps we don't have to.
         // On the other hand GNU accepts any single byte, valid unicode or not.
         // (Supporting multi-byte chars would require changes in tokenize_with_separator().)
-        let &[sep_char] = separator.as_bytes() else {
+        let &[sep_char] = separator else {
             return Err(UUsageError::new(
                 2,
-                translate!("sort-separator-must-be-one-char", "separator" => separator.quote()),
+                translate!("sort-separator-must-be-one-char", "separator" => arg.quote()),
             ));
         };
         settings.separator = Some(sep_char);

@@ -53,7 +53,6 @@ sort-minimum-batch-size-two = minimum --batch-size argument is '2'
 sort-batch-size-too-large = --batch-size argument {$arg} too large
 sort-maximum-batch-size-rlimit = maximum --batch-size argument with current rlimit is {$rlimit}
 sort-extra-operand-not-allowed-with-c = extra operand {$operand} not allowed with -c
-sort-separator-not-valid-unicode = separator is not valid unicode: {$arg}
 sort-separator-must-be-one-char = separator must be exactly one character long: {$separator}
 sort-only-one-file-allowed-with-c = only one file allowed with -c
 sort-failed-fetch-rlimit = Failed to fetch rlimit
