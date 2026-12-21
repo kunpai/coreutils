@@ -524,6 +524,20 @@ fn test_regex_newline() {
 }
 
 #[test]
+fn test_regex_bracket_literals() {
+    for (subject, pattern) in [("[", "[[]"), ("\\", "[\\]"), ("h", "[\\h]")] {
+        new_ucmd!()
+            .args(&[subject, ":", pattern])
+            .succeeds()
+            .stdout_only("1\n");
+    }
+    new_ucmd!()
+        .args(&["F", ":", "[\\h]"])
+        .fails_with_code(1)
+        .stdout_only("0\n");
+}
+
+#[test]
 fn test_regex_catastrophic_backtracking() {
     let input = "a".repeat(30) + "c";
     new_ucmd!()

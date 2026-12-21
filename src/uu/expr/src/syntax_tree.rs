@@ -283,8 +283,13 @@ fn transpile_bre_to_ere(pattern_str: &str) -> ExprResult<String> {
         if in_bracket {
             let is_first = re_string.len() == bracket_start_idx + 1
                 || (re_string.ends_with("[^") && re_string.len() == bracket_start_idx + 2);
-            if curr == ']' && !curr_is_escaped && !is_first {
+            if curr == ']' && !is_first {
                 in_bracket = false;
+            }
+            if (curr == '[' && !matches!(pattern_chars.peek(), Some(':' | '.' | '=')))
+                || curr == '\\'
+            {
+                re_string.push('\\');
             }
             re_string.push(curr);
         } else {
