@@ -372,6 +372,22 @@ fn transpile_bre_to_ere(pattern_str: &str) -> ExprResult<String> {
                     }
                     re_string.push_str(r"\b(?<=\w)");
                 }
+                'w' | 'W'
+                    if curr_is_escaped
+                        && matches!(
+                            uucore::i18n::get_locale_encoding(),
+                            uucore::i18n::UEncoding::Ascii
+                        ) =>
+                {
+                    if re_string.ends_with('\\') {
+                        re_string.pop();
+                    }
+                    re_string.push_str(if curr == 'w' {
+                        "[0-9A-Za-z_]"
+                    } else {
+                        "[^0-9A-Za-z_]"
+                    });
+                }
                 '\\' if !curr_is_escaped => {
                     if pattern_chars.peek().is_none() {
                         return Err(ExprError::TrailingBackslash);

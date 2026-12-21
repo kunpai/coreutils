@@ -524,6 +524,20 @@ fn test_regex_newline() {
 }
 
 #[test]
+fn test_regex_word_class_c_locale() {
+    new_ucmd!()
+        .env("LC_ALL", "C")
+        .args(&["é", ":", "\\W"])
+        .succeeds()
+        .stdout_only("1\n");
+    new_ucmd!()
+        .env("LC_ALL", "C")
+        .args(&["é", ":", "\\w"])
+        .fails_with_code(1)
+        .stdout_only("0\n");
+}
+
+#[test]
 fn test_regex_catastrophic_backtracking() {
     let input = "a".repeat(30) + "c";
     new_ucmd!()
