@@ -523,18 +523,26 @@ fn test_regex_newline() {
         .stdout_only("18\n");
 }
 
-#[test]
-fn test_regex_word_class_c_locale() {
-    new_ucmd!()
+#[rstest]
+#[case::word("é", "\\w", "0")]
+#[case::non_word("é", "\\W", "1")]
+#[case::word_start("é", "\\<.", "0")]
+#[case::word_end("aé", "a\\>", "1")]
+#[case::boundary("aé", "a\\b", "1")]
+#[case::non_boundary("aé", "a\\B", "0")]
+#[case::space("\u{a0}", ".\\s", "0")]
+#[case::non_space("\u{a0}", "\\S\\S", "2")]
+fn test_regex_ascii_escapes_c_locale(
+    #[case] string: &str,
+    #[case] pattern: &str,
+    #[case] expected: &str,
+) {
+    let result = new_ucmd!()
         .env("LC_ALL", "C")
-        .args(&["é", ":", "\\W"])
-        .succeeds()
-        .stdout_only("1\n");
-    new_ucmd!()
-        .env("LC_ALL", "C")
-        .args(&["é", ":", "\\w"])
-        .fails_with_code(1)
-        .stdout_only("0\n");
+        .args(&[string, ":", pattern])
+        .run();
+    result.stdout_only(format!("{expected}\n"));
+    result.code_is(i32::from(expected == "0"));
 }
 
 #[test]

@@ -264,6 +264,20 @@ fn check_posix_regex_errors(pattern: &str) -> ExprResult<()> {
     }
 }
 
+/// ASCII-only replacement for a word or space escape, used outside a UTF-8 locale
+fn ascii_escape(c: char) -> &'static str {
+    match c {
+        'w' => "[0-9A-Za-z_]",
+        'W' => "[^0-9A-Za-z_]",
+        's' => "[\\t\\n\\x0B\\x0C\\r ]",
+        'S' => "[^\\t\\n\\x0B\\x0C\\r ]",
+        '<' => "(?<![0-9A-Za-z_])(?=[0-9A-Za-z_])",
+        '>' => "(?<=[0-9A-Za-z_])(?![0-9A-Za-z_])",
+        'b' => "(?:(?<=[0-9A-Za-z_])(?![0-9A-Za-z_])|(?<![0-9A-Za-z_])(?=[0-9A-Za-z_]))",
+        _ => "(?:(?<=[0-9A-Za-z_])(?=[0-9A-Za-z_])|(?<![0-9A-Za-z_])(?![0-9A-Za-z_]))",
+    }
+}
+
 /// Transpile the input pattern from BRE syntax to ERE for fancy-regex
 fn transpile_bre_to_ere(pattern_str: &str) -> ExprResult<String> {
     let mut re_string = String::with_capacity(pattern_str.len() + 8);
@@ -274,6 +288,10 @@ fn transpile_bre_to_ere(pattern_str: &str) -> ExprResult<String> {
     let mut bracket_start_idx = 0;
     let mut is_start_of_expression = true;
     let mut after_anchor_caret = false;
+    let ascii = matches!(
+        uucore::i18n::get_locale_encoding(),
+        uucore::i18n::UEncoding::Ascii
+    );
 
     while let Some(curr) = pattern_chars.next() {
         let curr_is_escaped = prev == '\\' && !prev_is_escaped;
@@ -360,6 +378,12 @@ fn transpile_bre_to_ere(pattern_str: &str) -> ExprResult<String> {
                 '$' if !curr_is_escaped && !is_end_of_expression(&pattern_chars) => {
                     re_string.push_str(r"\$");
                 }
+                'w' | 'W' | 's' | 'S' | 'b' | 'B' | '<' | '>' if curr_is_escaped && ascii => {
+                    if re_string.ends_with('\\') {
+                        re_string.pop();
+                    }
+                    re_string.push_str(ascii_escape(curr));
+                }
                 '<' if curr_is_escaped => {
                     if re_string.ends_with('\\') {
                         re_string.pop();
@@ -371,22 +395,6 @@ fn transpile_bre_to_ere(pattern_str: &str) -> ExprResult<String> {
                         re_string.pop();
                     }
                     re_string.push_str(r"\b(?<=\w)");
-                }
-                'w' | 'W'
-                    if curr_is_escaped
-                        && matches!(
-                            uucore::i18n::get_locale_encoding(),
-                            uucore::i18n::UEncoding::Ascii
-                        ) =>
-                {
-                    if re_string.ends_with('\\') {
-                        re_string.pop();
-                    }
-                    re_string.push_str(if curr == 'w' {
-                        "[0-9A-Za-z_]"
-                    } else {
-                        "[^0-9A-Za-z_]"
-                    });
                 }
                 '\\' if !curr_is_escaped => {
                     if pattern_chars.peek().is_none() {
